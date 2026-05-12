@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useReports } from '../context/ReportsContext.jsx'
 import { REPORT_CATEGORIES } from '../data/categories.js'
@@ -12,7 +12,7 @@ function IconSearch() {
       height="20"
       viewBox="0 0 24 24"
       fill="none"
-      aria-hidden
+      aria-hidden="true"
     >
       <circle
         cx="11"
@@ -32,7 +32,56 @@ function IconSearch() {
 }
 
 export default function Dashboard() {
-  const { reports, stats } = useReports()
+  const [reports, setReports] = useState([])
+  const [stats, setStats] = useState({
+    total: 0,
+    belumDiterima: 0,
+    diproses: 0,
+    selesai: 0,
+    ditolak: 0,
+  })
+
+  useEffect(() => {
+  fetch("http://127.0.0.1:8000/api/pengaduan/")
+      .then(res => res.json())
+      .then(data => {
+
+  const formatted = data.map((item) => ({
+    ...item,
+
+    tanggalLabel: new Date(
+      item.created_at
+    ).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  }))
+
+  setReports(formatted)
+
+  setStats({
+    total: formatted.length,
+
+    belumDiterima: formatted.filter(
+      r => r.status === "Belum diterima"
+    ).length,
+
+    diproses: formatted.filter(
+      r => r.status === "Diproses"
+    ).length,
+
+    selesai: formatted.filter(
+      r => r.status === "Selesai"
+    ).length,
+
+    ditolak: formatted.filter(
+      r => r.status === "Ditolak"
+    ).length,
+  })
+})
+      .catch(err => console.log(err))
+  }, [])
 
   const [query, setQuery] = useState('')
   const [kategori, setKategori] = useState('')
@@ -48,12 +97,12 @@ export default function Dashboard() {
 
       if (!q) return true
 
-      return (
-        r.judul.toLowerCase().includes(q) ||
-        r.alamat.toLowerCase().includes(q) ||
-        r.pelapor.toLowerCase().includes(q) ||
-        r.kategori.toLowerCase().includes(q)
-      )
+     return (
+  (r.judul || '').toLowerCase().includes(q) ||
+  (r.alamat || '').toLowerCase().includes(q) ||
+  (r.pelapor || '').toLowerCase().includes(q) ||
+  (r.kategori || '').toLowerCase().includes(q)
+)
     })
   }, [reports, query, kategori])
 

@@ -7,6 +7,7 @@ import laporanIcon from '../assets/logo-laporan.png'
 import kategoriIcon from '../assets/kategori.png'
 import deskripsiIcon from '../assets/deskripsi.png'
 import kirimIcon from '../assets/kirim.png'
+import axios from 'axios'
 
 const initialForm = {
   reporterName: '',
@@ -76,35 +77,34 @@ function ReportPage({ onSubmit, onBack }) {
   }
 
   /* SUBMIT */
-  const handleSubmit = (event) => {
-    event.preventDefault()
+  const handleSubmit = async (event) => {
+  event.preventDefault()
 
-    if (!isComplete) {
-      alert('Semua data laporan wajib diisi.')
-      return
-    }
-
-    onSubmit({
-      reporterName: form.reporterName,
-      phone: form.phone,
-      category: form.category,
-      title: form.title,
-      place: form.address,
-      description: form.description,
-      image: form.filePreview,
-      status: 'Diterima',
-    })
-
-    /* ALERT BIASA */
-    alert('Laporan berhasil dikirim dan masuk tahap Diterima.')
-
-    /* RESET FORM */
-    setForm(initialForm)
-
-    /* KEMBALI KE HOME */
-    onBack()
+  if (!isComplete) {
+    alert('Semua data laporan wajib diisi.')
+    return
   }
 
+  try {
+    await axios.post("http://127.0.0.1:8000/api/pengaduan/", {
+      judul: form.title,
+      deskripsi: form.description,
+      pelapor: form.reporterName,
+      alamat: form.address,
+      kategori: form.category,
+      status: "Belum diterima"
+    })
+
+    alert("Laporan berhasil dikirim 🚀")
+
+    setForm(initialForm)
+    onBack()
+
+  } catch (error) {
+    console.log(error)
+    alert("Gagal kirim laporan")
+  }
+}
   return (
     <form className="public-screen public-screen--report" onSubmit={handleSubmit}>
       <header className="report-page__header">
